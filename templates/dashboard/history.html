@@ -1,0 +1,99 @@
+{% extends 'base.html' %}
+
+{% block title %}Training History - Cancer Prediction System{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="fw-bold">
+            <i class="bi bi-history"></i> Training History
+        </h1>
+        <div>
+            <a href="{% url 'model_comparison' %}" class="btn btn-info me-2">
+                <i class="bi bi-bar-chart"></i> Compare Models
+            </a>
+            <a href="{% url 'dashboard' %}" class="btn btn-primary">
+                <i class="bi bi-speedometer2"></i> Dashboard
+            </a>
+        </div>
+    </div>
+
+    {% if trainings %}
+        <div class="row">
+            <div class="col-lg-12">
+                <div class="card shadow">
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th><i class="bi bi-hash"></i> ID</th>
+                                    <th><i class="bi bi-person"></i> Trained By</th>
+                                    <th><i class="bi bi-calendar"></i> Date</th>
+                                    <th><i class="bi bi-percent"></i> Accuracy</th>
+                                    <th><i class="bi bi-check-circle"></i> Precision</th>
+                                    <th><i class="bi bi-search"></i> Recall</th>
+                                    <th><i class="bi bi-star"></i> F1-Score</th>
+                                    <th><i class="bi bi-gear"></i> Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for training in trainings %}
+                                    <tr>
+                                        <td class="fw-bold">#{{ training.id }}</td>
+                                        <td>
+                                            <span class="badge bg-light text-dark">
+                                                {{ training.user.username }}
+                                            </span>
+                                        </td>
+                                        <td>{{ training.trained_at|date:"M d, Y H:i" }}</td>
+                                        <td>
+                                            <span class="badge bg-primary">
+                                                {{ training.accuracy|floatformat:2 }}%
+                                            </span>
+                                        </td>
+                                        <td>
+                                            <span class="badge bg-success">
+                                                {{ training.precision|floatformat:2 }}%
+                                            </span>
+                                        </td>
+                                        <td>
+                                            <span class="badge bg-info">
+                                                {{ training.recall|floatformat:2 }}%
+                                            </span>
+                                        </td>
+                                        <td>
+                                            <span class="badge bg-warning">
+                                                {{ training.f1_score|floatformat:2 }}%
+                                            </span>
+                                        </td>
+                                        <td>
+                                            {% if training.status == 'completed' %}
+                                                <span class="badge bg-success"><i class="bi bi-check"></i> Completed</span>
+                                            {% else %}
+                                                <span class="badge bg-danger"><i class="bi bi-x"></i> Failed</span>
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            <a href="{% url 'model_metrics' training.id %}" class="btn btn-sm btn-primary">
+                                                <i class="bi bi-eye"></i> View
+                                            </a>
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    {% else %}
+        <div class="alert alert-info" role="alert">
+            <i class="bi bi-info-circle"></i> No training records found. Start by uploading a dataset and training a model.
+        </div>
+        <a href="{% url 'upload_dataset' %}" class="btn btn-primary">
+            <i class="bi bi-cloud-upload"></i> Upload Dataset
+        </a>
+    {% endif %}
+</div>
+{% endblock %}

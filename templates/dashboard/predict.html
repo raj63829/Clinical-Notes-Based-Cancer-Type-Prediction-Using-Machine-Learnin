@@ -1,0 +1,254 @@
+{% extends "base.html" %}
+{% load custom_filters %}
+
+{% block title %}Cancer Prediction - Clinical Notes Analyzer{% endblock %}
+
+{% block content %}
+<div class="container mt-5">
+    <!-- Page Header -->
+    <div class="row mb-4">
+        <div class="col-lg-8">
+            <h1 class="display-6 fw-bold">Cancer Type Prediction</h1>
+            <p class="text-muted fs-5">Enter clinical notes to predict cancer type using our trained ML model</p>
+        </div>
+        <div class="col-lg-4 text-end">
+            <a href="{% url 'prediction_history' %}" class="btn btn-outline-primary">
+                <i class="bi bi-clock-history"></i> View History
+            </a>
+        </div>
+    </div>
+
+    <!-- Messages -->
+    {% if messages %}
+        {% for message in messages %}
+            <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        {% endfor %}
+    {% endif %}
+
+    <div class="row">
+        <!-- Input Form -->
+        <div class="col-lg-6">
+            <div class="card shadow-sm">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0"><i class="bi bi-pencil-square"></i> Clinical Note</h5>
+                </div>
+                <div class="card-body">
+                    <form method="POST" class="needs-validation">
+                        {% csrf_token %}
+                        <div class="mb-3">
+                            <label for="clinical_note" class="form-label">Enter Clinical Note:</label>
+                            <textarea 
+                                class="form-control" 
+                                id="clinical_note" 
+                                name="clinical_note" 
+                                rows="8" 
+                                placeholder="Example: 73-year-old female with persistent cough for 3 months, weight loss of 8 pounds, night sweats. Chest X-ray shows nodule in upper left lobe. Biopsy pending."
+                                required></textarea>
+                            <small class="text-muted">
+                                <i class="bi bi-info-circle"></i> Provide detailed clinical observations, symptoms, and test results for better predictions.
+                            </small>
+                        </div>
+                        <button type="submit" class="btn btn-primary btn-lg w-100">
+                            <i class="bi bi-play-fill"></i> Predict Cancer Type
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Cancer Types Info -->
+            <div class="card shadow-sm mt-4">
+                <div class="card-header bg-info text-white">
+                    <h5 class="mb-0"><i class="bi bi-info-circle"></i> Supported Cancer Types</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row g-2">
+                        <div class="col-md-6">
+                            <div class="badge bg-light text-dark p-2 w-100 mb-2">
+                                <i class="bi bi-check-circle"></i> Breast Cancer
+                            </div>
+                            <div class="badge bg-light text-dark p-2 w-100 mb-2">
+                                <i class="bi bi-check-circle"></i> Prostate Cancer
+                            </div>
+                            <div class="badge bg-light text-dark p-2 w-100 mb-2">
+                                <i class="bi bi-check-circle"></i> Lung Cancer
+                            </div>
+                            <div class="badge bg-light text-dark p-2 w-100">
+                                <i class="bi bi-check-circle"></i> Brain Tumor
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="badge bg-light text-dark p-2 w-100 mb-2">
+                                <i class="bi bi-check-circle"></i> Colon Cancer
+                            </div>
+                            <div class="badge bg-light text-dark p-2 w-100 mb-2">
+                                <i class="bi bi-check-circle"></i> Skin Cancer
+                            </div>
+                            <div class="badge bg-light text-dark p-2 w-100">
+                                <i class="bi bi-check-circle"></i> Leukemia
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Results -->
+        <div class="col-lg-6">
+            {% if prediction_result %}
+                <!-- Main Prediction Result -->
+                <div class="card shadow-sm border-success">
+                    <div class="card-header bg-success text-white">
+                        <h5 class="mb-0"><i class="bi bi-check-circle"></i> Prediction Result</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="text-center mb-4">
+                            <h2 class="display-6 text-success fw-bold">{{ prediction_result.prediction }}</h2>
+                            <div class="progress" style="height: 25px;">
+                                <div class="progress-bar bg-success" role="progressbar" 
+                                     style="width: {{ prediction_result.confidence }}%;" 
+                                     aria-valuenow="{{ prediction_result.confidence }}" 
+                                     aria-valuemin="0" aria-valuemax="100">
+                                    {{ prediction_result.confidence }}%
+                                </div>
+                            </div>
+                            <small class="text-muted">Confidence Score</small>
+                        </div>
+
+                        <hr>
+
+                        <!-- All Predictions Breakdown -->
+                        <h6 class="fw-bold mb-3"><i class="bi bi-pie-chart"></i> All Predictions</h6>
+                        {% for cancer_type, probability in prediction_result.all_predictions.items %}
+                            <div class="mb-2">
+                                <div class="d-flex justify-content-between align-items-center mb-1">
+                                    <small>{{ cancer_type }}</small>
+                                    <small class="fw-bold">{{ probability }}%</small>
+                                </div>
+                                <div class="progress" style="height: 18px;">
+                                    <div class="progress-bar {% if cancer_type == prediction_result.prediction %}bg-success{% else %}bg-secondary{% endif %}" 
+                                         role="progressbar" 
+                                         style="width: {{ probability }}%;">
+                                    </div>
+                                </div>
+                            </div>
+                        {% endfor %}
+
+                        <hr>
+
+                        <!-- Prediction Metadata -->
+                        <div class="alert alert-info small">
+                            <strong><i class="bi bi-info-circle"></i> Note:</strong> This prediction is based on clinical text analysis using machine learning. 
+                            Always consult with a medical professional for diagnosis confirmation.
+                        </div>
+{% if prediction_result.prediction_id %}
+    <a href="{% url 'prediction_detail' prediction_result.prediction_id %}" class="btn btn-outline-primary w-100">
+        <i class="bi bi-arrow-right"></i> View Full Details
+    </a>
+{% else %}
+    <button class="btn btn-outline-secondary w-100" disabled>
+        <i class="bi bi-info-circle"></i> Details not available
+    </button>
+{% endif %}
+
+                    </div>
+                </div>
+            {% else %}
+                <!-- Empty State -->
+                <div class="card shadow-sm border-0">
+                    <div class="card-body text-center py-5">
+                        <i class="bi bi-inbox" style="font-size: 3rem; color: #ccc;"></i>
+                        <p class="text-muted mt-3 mb-0">Enter a clinical note and click "Predict" to see results.</p>
+                    </div>
+                </div>
+
+                <!-- Quick Examples -->
+                <div class="card shadow-sm mt-4">
+                    <div class="card-header bg-light">
+                        <h6 class="mb-0"><i class="bi bi-lightbulb"></i> Example Clinical Notes</h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="mb-3 pb-3 border-bottom">
+                            <small class="fw-bold text-primary">Lung Cancer Example:</small>
+                            <p class="small text-muted mb-0 mt-1">
+                                "65-year-old male smoker with persistent cough for 6 months. Chest X-ray shows suspicious nodule in upper lobe. CT scan scheduled. Hemoptysis observed last week."
+                            </p>
+                        </div>
+                        <div class="mb-3 pb-3 border-bottom">
+                            <small class="fw-bold text-primary">Breast Cancer Example:</small>
+                            <p class="small text-muted mb-0 mt-1">
+                                "42-year-old female with palpable mass in left breast. Mammography and ultrasound performed. Biopsy indicates ductal carcinoma. Stage II diagnosis."
+                            </p>
+                        </div>
+                        <div>
+                            <small class="fw-bold text-primary">Leukemia Example:</small>
+                            <p class="small text-muted mb-0 mt-1">
+                                "38-year-old with fatigue, frequent infections, and bruising. Blood work shows elevated white blood cell count and abnormal blasts. Bone marrow aspiration pending."
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Recent Predictions -->
+    {% if user_predictions %}
+        <div class="row mt-5">
+            <div class="col-12">
+                <div class="card shadow-sm">
+                    <div class="card-header bg-light">
+                        <h5 class="mb-0"><i class="bi bi-clock-history"></i> Recent Predictions</h5>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Prediction</th>
+                                    <th>Confidence</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for pred in user_predictions %}
+                                    <tr>
+                                        <td>
+                                            <small class="text-muted">{{ pred.created_at|date:"M d, Y H:i" }}</small>
+                                        </td>
+                                        <td>
+                                            <span class="badge bg-primary">{{ pred.predicted_cancer_type }}</span>
+                                        </td>
+                                        <td>
+                                            <small>{{ pred.confidence_score }}%</small>
+                                        </td>
+                                        <td>
+                                            {% if pred.id %}
+    <a href="{% url 'prediction_detail' pred.id %}" class="btn btn-sm btn-outline-primary">
+        <i class="bi bi-eye"></i> View
+    </a>
+{% else %}
+    <span class="text-muted">N/A</span>
+{% endif %}
+
+                                                <i class="bi bi-eye"></i> View
+                                            </a>
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="card-footer">
+                        <a href="{% url 'prediction_history' %}" class="btn btn-sm btn-outline-primary">
+                            <i class="bi bi-arrow-right"></i> View All Predictions
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

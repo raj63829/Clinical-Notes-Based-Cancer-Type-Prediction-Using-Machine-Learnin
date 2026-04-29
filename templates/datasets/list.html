@@ -1,0 +1,113 @@
+{% extends 'base.html' %}
+
+{% block title %}Datasets - Cancer Prediction System{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="fw-bold">
+            <i class="bi bi-database"></i> Datasets
+        </h1>
+        {% if user.is_staff %}
+            <a href="{% url 'upload_dataset' %}" class="btn btn-primary">
+                <i class="bi bi-cloud-upload"></i> Upload Dataset
+            </a>
+        {% endif %}
+    </div>
+
+    {% if datasets %}
+        <div class="row">
+            <div class="col-lg-12">
+                <div class="card shadow">
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th><i class="bi bi-hash"></i> ID</th>
+                                    <th><i class="bi bi-file-earmark-csv"></i> Name</th>
+                                    <th><i class="bi bi-person"></i> Uploaded By</th>
+                                    <th><i class="bi bi-calendar"></i> Date</th>
+                                    <th><i class="bi bi-list-ul"></i> Rows</th>
+                                    <th><i class="bi bi-gear"></i> Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for dataset in datasets %}
+                                    <tr>
+                                        <td class="fw-bold">#{{ dataset.id }}</td>
+                                        <td>{{ dataset.name }}</td>
+                                        <td>
+                                            <span class="badge bg-light text-dark">
+                                                {{ dataset.uploaded_by.username }}
+                                            </span>
+                                        </td>
+                                        <td>{{ dataset.uploaded_at|date:"M d, Y H:i" }}</td>
+                                        <td>
+                                            <span class="badge bg-info">{{ dataset.rows_count }}</span>
+                                        </td>
+                                        <td>
+                                            {% if user.is_staff %}
+                                                <a href="{% url 'train_model' %}" class="btn btn-sm btn-success" title="Train model with this dataset">
+                                                    <i class="bi bi-gear"></i> Train
+                                                </a>
+                                                <a href="{% url 'delete_dataset' dataset.id %}" class="btn btn-sm btn-danger" onclick="return confirm('Are you sure you want to delete this dataset?')" title="Delete dataset">
+                                                    <i class="bi bi-trash"></i> Delete
+                                                </a>
+                                            {% else %}
+                                                <button class="btn btn-sm btn-secondary" disabled title="Only admins can train models">
+                                                    <i class="bi bi-lock"></i> Train
+                                                </button>
+                                            {% endif %}
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Stats -->
+                <div class="row mt-4">
+                    <div class="col-md-3">
+                        <div class="metric-card">
+                            <i class="bi bi-database" style="font-size: 1.5rem; color: #0d6efd;"></i>
+                            <h3>{{ datasets|length }}</h3>
+                            <p>Total Datasets</p>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="metric-card">
+                            <i class="bi bi-list-ul" style="font-size: 1.5rem; color: #198754;"></i>
+                            <h3>{{ total_rows }}</h3>
+                            <p>Total Rows</p>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="metric-card">
+                            <i class="bi bi-person" style="font-size: 1.5rem; color: #ffc107;"></i>
+                            <h3>{{ unique_users }}</h3>
+                            <p>Uploaded By Users</p>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="metric-card">
+                            <i class="bi bi-calendar" style="font-size: 1.5rem; color: #0dcaf0;"></i>
+                            <h3>{{ latest_date }}</h3>
+                            <p>Latest Upload</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    {% else %}
+        <div class="alert alert-warning" role="alert">
+            <i class="bi bi-exclamation-triangle"></i> No datasets available yet.
+        </div>
+        {% if user.is_staff %}
+            <a href="{% url 'upload_dataset' %}" class="btn btn-primary">
+                <i class="bi bi-cloud-upload"></i> Upload Your First Dataset
+            </a>
+        {% endif %}
+    {% endif %}
+</div>
+{% endblock %}

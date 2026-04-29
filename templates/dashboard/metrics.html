@@ -1,0 +1,255 @@
+{% extends 'base.html' %}
+
+{% block title %}Model Metrics - Cancer Prediction System{% endblock %}
+
+{% block extra_css %}
+<style>
+    .confusion-matrix {
+        border-collapse: collapse;
+        margin: 20px 0;
+    }
+    .confusion-matrix th, .confusion-matrix td {
+        border: 1px solid #ddd;
+        padding: 12px;
+        text-align: center;
+    }
+    .confusion-matrix th {
+        background-color: #f8f9fa;
+        font-weight: bold;
+    }
+    .cm-true-positive {
+        background-color: #d4edda;
+        color: #155724;
+    }
+    .cm-true-negative {
+        background-color: #d4edda;
+        color: #155724;
+    }
+    .cm-false-positive {
+        background-color: #f8d7da;
+        color: #721c24;
+    }
+    .cm-false-negative {
+        background-color: #f8d7da;
+        color: #721c24;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="fw-bold">
+            <i class="bi bi-graph-up"></i> Model Metrics & Evaluation
+        </h1>
+        <div>
+            <a href="{% url 'training_history' %}" class="btn btn-secondary">
+                <i class="bi bi-history"></i> Training History
+            </a>
+            <a href="{% url 'dashboard' %}" class="btn btn-primary">
+                <i class="bi bi-speedometer2"></i> Dashboard
+            </a>
+        </div>
+    </div>
+
+    <!-- Performance Metrics Row -->
+    <div class="row mb-4">
+        <div class="col-md-6 mb-3">
+            <div class="card shadow">
+                <div class="card-header bg-light border-0 py-3">
+                    <h5 class="mb-0 fw-bold"><i class="bi bi-percent"></i> Performance Metrics</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row text-center">
+                        <div class="col-md-6 mb-3">
+                            <h6 class="text-muted">Accuracy</h6>
+                            <h3 class="fw-bold text-primary">{{ metrics.accuracy|floatformat:4 }}%</h3>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <h6 class="text-muted">Precision</h6>
+                            <h3 class="fw-bold text-success">{{ metrics.precision|floatformat:4 }}%</h3>
+                        </div>
+                        <div class="col-md-6">
+                            <h6 class="text-muted">Recall</h6>
+                            <h3 class="fw-bold text-info">{{ metrics.recall|floatformat:4 }}%</h3>
+                        </div>
+                        <div class="col-md-6">
+                            <h6 class="text-muted">F1-Score</h6>
+                            <h3 class="fw-bold text-warning">{{ metrics.f1_score|floatformat:4 }}%</h3>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6 mb-3">
+            <div class="card shadow">
+                <div class="card-header bg-light border-0 py-3">
+                    <h5 class="mb-0 fw-bold"><i class="bi bi-info-circle"></i> Training Information</h5>
+                </div>
+                <div class="card-body">
+                    <table class="table table-sm table-borderless mb-0">
+                        <tbody>
+                            <tr>
+                                <td><strong>Training Date:</strong></td>
+                                <td>{{ training.trained_at|date:"M d, Y H:i" }}</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Trained By:</strong></td>
+                                <td>{{ training.user.username }}</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Status:</strong></td>
+                                <td><span class="badge bg-success">{{ training.get_status_display }}</span></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Classes:</strong></td>
+                                <td>{{ class_names|length }}</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Charts Row -->
+    <div class="row mb-4">
+        <div class="col-lg-6">
+            <div class="card shadow">
+                <div class="card-header bg-light border-0 py-3">
+                    <h5 class="mb-0 fw-bold"><i class="bi bi-bar-chart"></i> Performance Comparison</h5>
+                </div>
+                <div class="card-body">
+                    <div class="chart-container">
+                        <canvas id="performanceChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-6">
+            <div class="card shadow">
+                <div class="card-header bg-light border-0 py-3">
+                    <h5 class="mb-0 fw-bold"><i class="bi bi-pie-chart"></i> Class Distribution</h5>
+                </div>
+                <div class="card-body">
+                    <div class="chart-container">
+                        <canvas id="classChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Confusion Matrix -->
+    <div class="row">
+        <div class="col-lg-12">
+            <div class="card shadow">
+                <div class="card-header bg-light border-0 py-3">
+                    <h5 class="mb-0 fw-bold"><i class="bi bi-grid-1x2"></i> Confusion Matrix</h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="confusion-matrix">
+                            <thead>
+                                <tr>
+                                    <th>Predicted →<br>Actual ↓</th>
+                                    {% for class_name in class_names %}
+                                        <th>{{ class_name }}</th>
+                                    {% endfor %}
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for i in class_names %}
+                                    <tr>
+                                        <th>{{ i }}</th>
+                                        {% for j in class_names %}
+                                            {% with matrix_value=confusion_matrix|get_item:i|get_item:j %}
+                                                <td 
+                                                    {% if i == j %}
+                                                        class="cm-true-positive"
+                                                    {% else %}
+                                                        class="cm-false-positive"
+                                                    {% endif %}
+                                                >
+                                                    {{ matrix_value }}
+                                                </td>
+                                            {% endwith %}
+                                        {% endfor %}
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Performance Metrics Chart
+const performanceCtx = document.getElementById('performanceChart').getContext('2d');
+new Chart(performanceCtx, {
+    type: 'bar',
+    data: {
+        labels: ['Accuracy', 'Precision', 'Recall', 'F1-Score'],
+        datasets: [{
+            label: 'Performance Metrics (%)',
+            data: [
+                {{ metrics.accuracy }},
+                {{ metrics.precision }},
+                {{ metrics.recall }},
+                {{ metrics.f1_score }}
+            ],
+            backgroundColor: ['#0d6efd', '#198754', '#0dcaf0', '#ffc107'],
+            borderRadius: 5,
+            borderSkipped: false
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+            y: {
+                beginAtZero: true,
+                max: 100
+            }
+        },
+        plugins: {
+            legend: { display: true }
+        }
+    }
+});
+
+// Class Distribution Chart
+const classCtx = document.getElementById('classChart').getContext('2d');
+const colors = ['#0d6efd', '#198754', '#ffc107', '#0dcaf0', '#dc3545', '#6c757d', '#fd7e14'];
+new Chart(classCtx, {
+    type: 'doughnut',
+    data: {
+        labels: {{ class_names|safe }},
+        datasets: [{
+            data: [1, 1, 1, 1, 1, 1, 1],
+            backgroundColor: colors.slice(0, {{ class_names|length }})
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            legend: { position: 'bottom' }
+        }
+    }
+});
+</script>
+
+<script>
+// Template filter for dictionary access
+Handlebars = window.Handlebars || {};
+</script>
+{% endblock %}

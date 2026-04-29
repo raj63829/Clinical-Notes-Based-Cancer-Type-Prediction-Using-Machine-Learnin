@@ -1,0 +1,190 @@
+{% extends 'base.html' %}
+
+{% block title %}Model Comparison - Cancer Prediction System{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="fw-bold">
+            <i class="bi bi-bar-chart"></i> Model Comparison
+        </h1>
+        <a href="{% url 'dashboard' %}" class="btn btn-primary">
+            <i class="bi bi-speedometer2"></i> Dashboard
+        </a>
+    </div>
+
+    {% if trainings %}
+        <!-- Comparison Charts -->
+        <div class="row mb-4">
+            <div class="col-lg-6">
+                <div class="card shadow">
+                    <div class="card-header bg-light border-0 py-3">
+                        <h5 class="mb-0 fw-bold"><i class="bi bi-graph-up"></i> Accuracy Trend</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="chart-container">
+                            <canvas id="accuracyChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-6">
+                <div class="card shadow">
+                    <div class="card-header bg-light border-0 py-3">
+                        <h5 class="mb-0 fw-bold"><i class="bi bi-graph-up"></i> All Metrics Comparison</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="chart-container">
+                            <canvas id="metricsChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Detailed Comparison Table -->
+        <div class="row">
+            <div class="col-lg-12">
+                <div class="card shadow">
+                    <div class="card-header bg-light border-0 py-3">
+                        <h5 class="mb-0 fw-bold"><i class="bi bi-table"></i> Detailed Metrics</h5>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Training ID</th>
+                                    <th>Date</th>
+                                    <th>Accuracy</th>
+                                    <th>Precision</th>
+                                    <th>Recall</th>
+                                    <th>F1-Score</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for training in trainings %}
+                                    <tr>
+                                        <td class="fw-bold">#{{ training.id }}</td>
+                                        <td>{{ training.trained_at|date:"M d, Y" }}</td>
+                                        <td>
+                                            <span class="badge bg-primary">{{ training.accuracy|floatformat:2 }}%</span>
+                                        </td>
+                                        <td>
+                                            <span class="badge bg-success">{{ training.precision|floatformat:2 }}%</span>
+                                        </td>
+                                        <td>
+                                            <span class="badge bg-info">{{ training.recall|floatformat:2 }}%</span>
+                                        </td>
+                                        <td>
+                                            <span class="badge bg-warning">{{ training.f1_score|floatformat:2 }}%</span>
+                                        </td>
+                                        <td>
+                                            <a href="{% url 'model_metrics' training.id %}" class="btn btn-sm btn-primary">
+                                                View Details
+                                            </a>
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    {% else %}
+        <div class="alert alert-info" role="alert">
+            <i class="bi bi-info-circle"></i> No models available for comparison. Train at least one model first.
+        </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+{% if trainings %}
+    // Accuracy Trend Chart
+    const accuracyCtx = document.getElementById('accuracyChart').getContext('2d');
+    new Chart(accuracyCtx, {
+        type: 'line',
+        data: {
+            labels: [
+                {% for training in trainings %}
+                    '#{{ training.id }}',
+                {% endfor %}
+            ],
+            datasets: [{
+                label: 'Accuracy (%)',
+                data: [
+                    {% for training in trainings %}
+                        {{ training.accuracy }},
+                    {% endfor %}
+                ],
+                borderColor: '#0d6efd',
+                backgroundColor: 'rgba(13, 110, 253, 0.1)',
+                borderWidth: 3,
+                pointRadius: 5,
+                pointBackgroundColor: '#0d6efd',
+                pointBorderColor: '#fff',
+                pointBorderWidth: 2,
+                tension: 0.4,
+                fill: true
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    max: 100
+                }
+            },
+            plugins: {
+                legend: { display: true }
+            }
+        }
+    });
+
+    // All Metrics Comparison
+    const metricsCtx = document.getElementById('metricsChart').getContext('2d');
+    new Chart(metricsCtx, {
+        type: 'radar',
+        data: {
+            labels: ['Accuracy', 'Precision', 'Recall', 'F1-Score'],
+            datasets: [
+                {% for training in trainings %}
+                    {
+                        label: 'Model #{{ training.id }}',
+                        data: [
+                            {{ training.accuracy }},
+                            {{ training.precision }},
+                            {{ training.recall }},
+                            {{ training.f1_score }}
+                        ],
+                        borderColor: '{{ forloop.counter|add:0|stringformat:"02x" }}',
+                        backgroundColor: 'rgba(13, 110, 253, 0.1)',
+                        borderWidth: 2,
+                        pointRadius: 4,
+                    },
+                {% endfor %}
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                r: {
+                    beginAtZero: true,
+                    max: 100
+                }
+            },
+            plugins: {
+                legend: { display: true }
+            }
+        }
+    });
+{% endif %}
+</script>
+{% endblock %}

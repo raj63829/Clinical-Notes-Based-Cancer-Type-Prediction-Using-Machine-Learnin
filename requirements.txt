@@ -1,0 +1,9 @@
+Django==4.2.0
+pandas==2.0.2
+numpy==1.24.3
+scikit-learn==1.2.2
+xgboost==2.0.0
+nltk==3.8.1
+gunicorn==20.1.0
+psycopg2-binary==2.9.6
+python-decouple==3.8
